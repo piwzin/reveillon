@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#8d9db3">
+<title>Réveillon · Racha da galera</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="sol"></div><div class="nuvem n1"></div><div class="nuvem n2"></div><div class="nuvem n3"></div>
+  <div class="mar"></div><div class="barco b1"></div><div class="barco b2"></div><div class="areia"></div>
+  <div class="titulo"><span>Virada 2026 → 2027</span><h1>Réveillon<br><em>sem calote</em></h1></div>
+  <div class="total" id="caixaTotal" hidden><small>Total da virada</small><strong id="total">R$ 0,00</strong><small id="resumo"></small></div>
+</header>
+<main id="app"><p class="vazio">Carregando…</p></main>
+<nav id="nav" hidden>
+  <button data-aba="despesas">Despesas</button><button data-aba="pessoas">Galera</button>
+  <button data-aba="acerto">Acerto</button><button data-aba="ajustes">Ajustes</button>
+</nav>
+<button id="mais" hidden aria-label="Nova despesa">+</button>
+<dialog id="dlg"></dialog>
+<div id="aviso" role="status"></div>
+<input type="file" id="foto" accept="image/*" hidden>
+<script type="module" src="app.js"></script>
+</body>
+</html>

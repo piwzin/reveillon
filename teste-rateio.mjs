@@ -1,0 +1,11 @@
+import { acertar, dividir } from "./calc.js";
+import assert from "node:assert";
+assert.deepEqual(dividir(100, [{id:"a",dias:1},{id:"b",dias:1},{id:"c",dias:1}]), {a:34,b:33,c:33});
+assert.deepEqual(dividir(1000, [{id:"a",dias:4},{id:"b",dias:1}]), {a:800,b:200});
+for (let t=0;t<2000;t++){const p=[..."abcdef"].map(id=>({id,dias:1+Math.random()*9|0}));
+ const d=Array.from({length:4},()=>({pagador_id:p[Math.random()*6|0].id,itens:[{valor:(Math.random()*90000|0)-5000,todos:Math.random()<.5,pessoas:["a","c","f"]}]}));
+ const r=acertar(p,d), s=Object.fromEntries(p.map(x=>[x.id,r.porPessoa[x.id].pagou-r.porPessoa[x.id].deve]));
+ assert.equal(Object.values(r.porPessoa).reduce((a,x)=>a+x.deve,0), r.total);
+ for(const x of r.pix){s[x.de]+=x.valor;s[x.para]-=x.valor}
+ assert.ok(Object.values(s).every(v=>v===0));}
+console.log("rateio ok");
