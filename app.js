@@ -1,4 +1,4 @@
-import { acertar } from "./calc.js";
+import { acertar } from "./calc.js?v=3";
 const API = "https://vznessvujwfmgdtdrgqi.supabase.co/functions/v1/rv";
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app"), dlg = $("#dlg");
@@ -70,7 +70,7 @@ function desenhar() {
   }
   if (aba === "pessoas") {
     app.innerHTML = `<h2>Galera</h2>` + (pessoas.map((p) => `<div class="card linha" data-id="${p.id}"><div><b>${esc(p.nome)}</b><br>
-      <small>${p.dias} dia(s)${p.pix ? " · Pix: " + esc(p.pix) : ""}</small></div><span class="fraco">editar</span></div>`).join("")
+      <small>${p.pix ? "Pix: " + esc(p.pix) : "Sem Pix"}</small></div><span class="fraco">editar</span></div>`).join("")
       || `<p class="vazio">Cadastre todo mundo que vai rachar.</p>`) + `<button class="btn" id="novaP">Adicionar pessoa</button>`;
     app.querySelectorAll("[data-id]").forEach((el) => (el.onclick = () => editarPessoa(pessoas.find((p) => p.id === el.dataset.id))));
     $("#novaP").onclick = () => editarPessoa();
@@ -114,12 +114,11 @@ function abrir(html) { dlg.innerHTML = html; dlg.showModal(); dlg.scrollTop = 0;
 function editarPessoa(p) {
   abrir(`<form><h2>${p ? "Editar pessoa" : "Nova pessoa"}</h2>
     <label for="n">Nome</label><input id="n" required value="${esc(p?.nome)}">
-    <label for="d">Quantos dias vai ficar</label><input id="d" type="number" inputmode="numeric" min="1" max="60" required value="${p?.dias ?? ""}">
     <label for="px">Chave Pix (opcional)</label><input id="px" value="${esc(p?.pix)}">
     <button class="btn">Salvar</button>${p ? `<button type="button" class="btn perigo" id="del">Remover</button>` : ""}
     <button type="button" class="btn sec" data-fechar>Cancelar</button></form>`);
   const feito = async () => { dlg.close(); await carregar(); };
-  $("form", dlg).onsubmit = (ev) => { ev.preventDefault(); tentar($(".btn", dlg), async () => { await api("salvarPessoa", { id: p?.id, nome: $("#n").value, dias: $("#d").value, pix: $("#px").value }); await feito(); }); };
+  $("form", dlg).onsubmit = (ev) => { ev.preventDefault(); tentar($(".btn", dlg), async () => { await api("salvarPessoa", { id: p?.id, nome: $("#n").value, dias: p?.dias ?? 1, pix: $("#px").value }); await feito(); }); };
   if (p) $("#del").onclick = (e) => confirm(`Remover ${p.nome}?`) && tentar(e.target, async () => { await api("apagarPessoa", { id: p.id }); await feito(); });
 }
 
