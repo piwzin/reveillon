@@ -1,4 +1,4 @@
-import { acertar } from "./calc.js?v=6";
+import { acertar } from "./calc.js?v=7";
 const API = "https://vznessvujwfmgdtdrgqi.supabase.co/functions/v1/rv";
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app"), dlg = $("#dlg");
@@ -76,9 +76,12 @@ function desenhar() {
     $("#novaP").onclick = () => editarPessoa();
   }
   if (aba === "acerto") {
+    // Quem está neste aparelho: só essa pessoa vê os botões de quitar o que tem a receber.
+    const sou = ler("rv_sou");
     const linha = (id, t, sinal = 1) => `<div class="linha det"><b>${nome(id)}</b><span class="valor">${reais(t.valor)}</span></div>` +
       t.detalhes.map((x) => `<small class="linha"><span>${esc(x.titulo)}${x.valor * sinal < 0 ? " (abate)" : ""}</span><span>${reais(x.valor)}</span></small>`).join("");
-    app.innerHTML = `<h2>Acerto</h2><p class="fraco" style="margin-bottom:12px">Toque no nome pra ver os Pix.</p>` + pessoas.map((p) => {
+    app.innerHTML = `<h2>Acerto</h2><p class="fraco">Toque no nome pra ver os Pix.</p>
+      <label for="sou">Quem é você?</label><select id="sou" style="margin-bottom:12px"><option value="">Escolha pra quitar o que você recebe…</option>${pessoas.map((p) => `<option value="${p.id}" ${p.id === sou ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}</select>` + pessoas.map((p) => {
       const paga = c.pix.filter((t) => t.de === p.id), recebe = c.pix.filter((t) => t.para === p.id);
       const soma = (l) => l.reduce((s, t) => s + t.valor, 0);
       const saldo = soma(recebe) - soma(paga);
@@ -86,12 +89,13 @@ function desenhar() {
       const corpo = paga.map((t) => {
         const chave = pessoas.find((x) => x.id === t.para)?.pix;
         return `<small>Passar para</small>${linha(t.para, t)}` + (chave ? `<button class="btn sec" data-pix="${esc(chave)}">Copiar Pix de ${nome(t.para)}</button>` : `<small>Sem Pix cadastrado</small>`);
-      }).join("") + (recebe.length ? `<small>Vai receber de</small>${recebe.map((t) => linha(t.de, t) + `<button class="btn" data-quitar="${t.de}|${t.para}|${t.valor}">✓ Recebi de ${nome(t.de)}</button>`).join("")}` : "") +
-        quitacoes.filter((q) => q.para_id === p.id).map((q) => `<div class="linha quitado"><span>✓ Recebido de ${nome(q.de_id)} · ${reais(q.valor)}</span><button class="desfazer" data-desfazer="${q.id}">Desfazer</button></div>`).join("") +
+      }).join("") + (recebe.length ? `<small>Vai receber de</small>${recebe.map((t) => linha(t.de, t) + (p.id === sou ? `<button class="btn" data-quitar="${t.de}|${t.para}|${t.valor}">✓ Recebi de ${nome(t.de)}</button>` : "")).join("")}` : "") +
+        quitacoes.filter((q) => q.para_id === p.id).map((q) => `<div class="linha quitado"><span>✓ Recebido de ${nome(q.de_id)} · ${reais(q.valor)}</span>${p.id === sou ? `<button class="desfazer" data-desfazer="${q.id}">Desfazer</button>` : ""}</div>`).join("") +
         quitacoes.filter((q) => q.de_id === p.id).map((q) => `<div class="quitado">✓ Pago a ${nome(q.para_id)} · ${reais(q.valor)}</div>`).join("");
       return `<details class="card" data-p="${p.id}" ${abertos.has(p.id) ? "open" : ""}><summary class="linha"><b>${esc(p.nome)}</b><span class="status">${status}</span></summary>
         <div class="corpo">${corpo || "<small>Não precisa passar nada.</small>"}<small>Parte no rateio: ${reais(c.porPessoa[p.id].deve)} · Pagou: ${reais(c.porPessoa[p.id].pagou)}</small></div></details>`;
     }).join("") + (pessoas.length ? `<button class="btn" id="zap">Mandar resumo no WhatsApp</button>` : `<p class="vazio">Cadastre a galera primeiro.</p>`);
+    if (pessoas.length) $("#sou").onchange = (e) => { gravar("rv_sou", e.target.value || null); if (e.target.value) abertos.add(e.target.value); desenhar(); };
     app.querySelectorAll("details").forEach((el) => (el.ontoggle = () => (el.open ? abertos.add(el.dataset.p) : abertos.delete(el.dataset.p))));
     app.querySelectorAll("[data-pix]").forEach((b) => (b.onclick = () => tentar(b, async () => { await navigator.clipboard.writeText(b.dataset.pix); avisar("Pix copiado."); })));
     app.querySelectorAll("[data-quitar]").forEach((b) => (b.onclick = () => {
