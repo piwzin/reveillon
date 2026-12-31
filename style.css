@@ -52,3 +52,4 @@ details[open] summary::after{rotate:180deg}
 .corpo{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--linha)}
 .corpo .btn{margin:0 0 6px}
 .quitado{font-size:13px;color:#a9d99a}.desfazer{background:none;border:0;color:var(--fraco);text-decoration:underline;font:inherit;padding:8px}
+.topo{position:sticky;top:-10px;height:0;z-index:3;display:flex;justify-content:flex-end}.fechar{width:40px;height:40px;flex:none;margin-top:-6px;border-radius:50%;border:1px solid var(--linha);background:#4a332c;color:var(--texto);font-size:26px;line-height:1}dialog h2{padding-right:48px}

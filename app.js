@@ -1,4 +1,4 @@
-import { acertar } from "./calc.js?v=5";
+import { acertar } from "./calc.js?v=6";
 const API = "https://vznessvujwfmgdtdrgqi.supabase.co/functions/v1/rv";
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app"), dlg = $("#dlg");
@@ -119,7 +119,11 @@ function desenhar() {
   }
 }
 
-function abrir(html) { dlg.innerHTML = html; dlg.showModal(); dlg.scrollTop = 0; const f = $("[data-fechar]", dlg); if (f) f.onclick = () => dlg.close(); }
+function abrir(html) {
+  dlg.innerHTML = `<div class="topo"><button type="button" class="fechar" data-fechar aria-label="Fechar">×</button></div>` + html;
+  dlg.showModal(); dlg.scrollTop = 0;
+  dlg.querySelectorAll("[data-fechar]").forEach((f) => (f.onclick = () => dlg.close()));
+}
 
 function editarPessoa(p) {
   abrir(`<form><h2>${p ? "Editar pessoa" : "Nova pessoa"}</h2>
@@ -155,6 +159,7 @@ $("#foto").onchange = async (ev) => {
   try {
     const imagem = await comprimir(arquivo);
     const n = await api("lerNota", { imagem });
+    if (!dlg.open) return;
     if (!n.itens.length) throw new Error("Não achei itens. Tire outra foto, mais de perto e com luz.");
     editarDespesa({ titulo: n.loja || "Nota fiscal", origem: "nota", imagem, totalNota: n.total, itens: n.itens.map((i) => ({ ...i, todos: true, pessoas: [] })) });
   } catch (e) { dlg.close(); avisar(e.message); }
