@@ -46,7 +46,7 @@ dialog::backdrop{background:#0b0605b3;backdrop-filter:blur(4px)}
 #aviso{position:fixed;top:14px;left:16px;right:16px;margin:auto;max-width:500px;padding:13px 16px;border-radius:16px;background:var(--texto);color:var(--noite);font-weight:600;text-align:center;display:none;z-index:9}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}
-.status{margin-left:auto;font-weight:800;color:var(--sol);white-space:nowrap}
+.status{margin-left:auto;font-weight:800;color:var(--sol);text-align:right}
 summary::after{content:"⌄";font-size:22px;line-height:1;color:var(--fraco);transition:rotate .2s}
 details[open] summary::after{rotate:180deg}
 .corpo{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--linha)}

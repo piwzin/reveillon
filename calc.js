@@ -11,7 +11,8 @@ export function dividir(valor, participantes) {
 export function acertar(pessoas, despesas) {
   const r = Object.fromEntries(pessoas.map((p) => [p.id, { pagou: 0, deve: 0 }]));
   let total = 0;
-  for (const d of despesas) {
+  const entre = {}; // entre["quem>pagador"] = valor em cada despesa
+  for (const [n, d] of despesas.entries()) {
     const consumo = {};
     // Descontos vão por último, pra saber quanto cada um consumiu nessa despesa.
     for (const i of [...d.itens].sort((a, b) => b.valor - a.valor)) {
@@ -22,20 +23,29 @@ export function acertar(pessoas, despesas) {
       if (i.valor < 0 && i.todos && Object.keys(consumo).length) quem = Object.entries(consumo).map(([id, v]) => ({ id, peso: v }));
       for (const [id, v] of Object.entries(dividir(i.valor, quem))) {
         r[id].deve += v;
+        if (id !== d.pagador_id) {
+          const par = (entre[`${id}>${d.pagador_id}`] ||= {});
+          par[n] = (par[n] || 0) + v;
+        }
         if (i.valor > 0) consumo[id] = (consumo[id] || 0) + v;
       }
     }
   }
-  const saldos = pessoas.map((p) => ({ id: p.id, s: r[p.id].pagou - r[p.id].deve }));
-  const cred = saldos.filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
-  const devs = saldos.filter((x) => x.s < 0).map((x) => ({ id: x.id, s: -x.s })).sort((a, b) => b.s - a.s);
-  const pix = [];
-  for (let i = 0, j = 0; i < devs.length && j < cred.length;) {
-    const v = Math.min(devs[i].s, cred[j].s);
-    pix.push({ de: devs[i].id, para: cred[j].id, valor: v });
-    devs[i].s -= v; cred[j].s -= v;
-    if (!devs[i].s) i++;
-    if (!cred[j].s) j++;
+  // Se dois devem um ao outro, abate e sobra um Pix só entre eles.
+  const soma = (o) => Object.values(o || {}).reduce((x, y) => x + y, 0);
+  const pix = [], feitos = new Set();
+  for (const chave of Object.keys(entre)) {
+    const [a, b] = chave.split(">");
+    if (feitos.has(`${b}>${a}`)) continue;
+    feitos.add(chave);
+    let de = a, para = b, valor = soma(entre[chave]) - soma(entre[`${b}>${a}`]);
+    if (!valor) continue;
+    if (valor < 0) [de, para, valor] = [b, a, -valor];
+    const detalhes = [
+      ...Object.entries(entre[`${de}>${para}`] || {}).map(([n, v]) => ({ titulo: despesas[n].titulo, valor: v })),
+      ...Object.entries(entre[`${para}>${de}`] || {}).map(([n, v]) => ({ titulo: despesas[n].titulo, valor: -v })),
+    ].filter((x) => x.valor);
+    pix.push({ de, para, valor, detalhes });
   }
   return { total, porPessoa: r, pix };
 }

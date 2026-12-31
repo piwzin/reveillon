@@ -1,4 +1,4 @@
-import { acertar } from "./calc.js?v=3";
+import { acertar } from "./calc.js?v=4";
 const API = "https://vznessvujwfmgdtdrgqi.supabase.co/functions/v1/rv";
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app"), dlg = $("#dlg");
@@ -76,15 +76,17 @@ function desenhar() {
     $("#novaP").onclick = () => editarPessoa();
   }
   if (aba === "acerto") {
-    const linha = (id, v) => `<div class="linha det"><b>${nome(id)}</b><span class="valor">${reais(v)}</span></div>`;
+    const linha = (id, t, sinal = 1) => `<div class="linha det"><b>${nome(id)}</b><span class="valor">${reais(t.valor)}</span></div>` +
+      t.detalhes.map((x) => `<small class="linha"><span>${esc(x.titulo)}${x.valor * sinal < 0 ? " (abate)" : ""}</span><span>${reais(x.valor)}</span></small>`).join("");
     app.innerHTML = `<h2>Acerto</h2><p class="fraco" style="margin-bottom:12px">Toque no nome pra ver os Pix.</p>` + pessoas.map((p) => {
       const paga = c.pix.filter((t) => t.de === p.id), recebe = c.pix.filter((t) => t.para === p.id);
       const soma = (l) => l.reduce((s, t) => s + t.valor, 0);
-      const status = paga.length ? `paga ${reais(soma(paga))}` : recebe.length ? `recebe ${reais(soma(recebe))}` : "tudo certo ✓";
+      const saldo = soma(recebe) - soma(paga);
+      const status = paga.length && recebe.length ? `paga ${reais(soma(paga))} · recebe ${reais(soma(recebe))}` : saldo < 0 ? `paga ${reais(-saldo)}` : saldo > 0 ? `recebe ${reais(saldo)}` : "tudo certo ✓";
       const corpo = paga.map((t) => {
         const chave = pessoas.find((x) => x.id === t.para)?.pix;
-        return `<small>Passar para</small>${linha(t.para, t.valor)}` + (chave ? `<button class="btn sec" data-pix="${esc(chave)}">Copiar Pix de ${nome(t.para)}</button>` : `<small>Sem Pix cadastrado</small>`);
-      }).join("") + (recebe.length ? `<small>Vai receber de</small>${recebe.map((t) => linha(t.de, t.valor)).join("")}` : "");
+        return `<small>Passar para</small>${linha(t.para, t)}` + (chave ? `<button class="btn sec" data-pix="${esc(chave)}">Copiar Pix de ${nome(t.para)}</button>` : `<small>Sem Pix cadastrado</small>`);
+      }).join("") + (recebe.length ? `<small>Vai receber de</small>${recebe.map((t) => linha(t.de, t)).join("")}` : "");
       return `<details class="card" data-p="${p.id}" ${abertos.has(p.id) ? "open" : ""}><summary class="linha"><b>${esc(p.nome)}</b><span class="status">${status}</span></summary>
         <div class="corpo">${corpo || "<small>Não precisa passar nada.</small>"}<small>Parte no rateio: ${reais(c.porPessoa[p.id].deve)} · Pagou: ${reais(c.porPessoa[p.id].pagou)}</small></div></details>`;
     }).join("") + (pessoas.length ? `<button class="btn" id="zap">Mandar resumo no WhatsApp</button>` : `<p class="vazio">Cadastre a galera primeiro.</p>`);
