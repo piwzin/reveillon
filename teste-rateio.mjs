@@ -13,3 +13,8 @@ const q=[{id:"a",dias:1},{id:"b",dias:1},{id:"c",dias:1}];
 const x=acertar(q,[{pagador_id:"a",itens:[{valor:-100,todos:true,pessoas:[]},{valor:1000,todos:false,pessoas:["a","b"]}]}]);
 assert.deepEqual([x.porPessoa.a.deve,x.porPessoa.b.deve,x.porPessoa.c.deve],[450,450,0]);
 console.log("desconto ok");
+const z=[{id:"a"},{id:"b"}], dz=[{titulo:"t",pagador_id:"a",itens:[{valor:1000,todos:true,pessoas:[]}]}];
+assert.equal(acertar(z,dz,[{de_id:"b",para_id:"a",valor:500}]).pix.length,0);
+assert.equal(acertar(z,dz,[{de_id:"b",para_id:"a",valor:200}]).pix[0].valor,300);
+assert.deepEqual(acertar(z,[],[{de_id:"b",para_id:"a",valor:200}]).pix.map(t=>[t.de,t.para,t.valor]),[["a","b",200]]);
+console.log("quitacao ok");

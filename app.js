@@ -1,4 +1,4 @@
-import { acertar } from "./calc.js?v=4";
+import { acertar } from "./calc.js?v=5";
 const API = "https://vznessvujwfmgdtdrgqi.supabase.co/functions/v1/rv";
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app"), dlg = $("#dlg");
@@ -54,7 +54,7 @@ const nome = (id) => esc(dados.pessoas.find((p) => p.id === id)?.nome ?? "?");
 const soma = (d) => d.itens.reduce((s, i) => s + i.valor, 0);
 
 function desenhar() {
-  const { pessoas, despesas } = dados, c = acertar(pessoas, despesas);
+  const { pessoas, despesas } = dados, quitacoes = dados.quitacoes ?? [], c = acertar(pessoas, despesas, quitacoes);
   $("#nav").hidden = $("#caixaTotal").hidden = false;
   $("#mais").hidden = aba !== "despesas";
   $("#total").textContent = reais(c.total);
@@ -86,12 +86,20 @@ function desenhar() {
       const corpo = paga.map((t) => {
         const chave = pessoas.find((x) => x.id === t.para)?.pix;
         return `<small>Passar para</small>${linha(t.para, t)}` + (chave ? `<button class="btn sec" data-pix="${esc(chave)}">Copiar Pix de ${nome(t.para)}</button>` : `<small>Sem Pix cadastrado</small>`);
-      }).join("") + (recebe.length ? `<small>Vai receber de</small>${recebe.map((t) => linha(t.de, t)).join("")}` : "");
+      }).join("") + (recebe.length ? `<small>Vai receber de</small>${recebe.map((t) => linha(t.de, t) + `<button class="btn" data-quitar="${t.de}|${t.para}|${t.valor}">✓ Recebi de ${nome(t.de)}</button>`).join("")}` : "") +
+        quitacoes.filter((q) => q.para_id === p.id).map((q) => `<div class="linha quitado"><span>✓ Recebido de ${nome(q.de_id)} · ${reais(q.valor)}</span><button class="desfazer" data-desfazer="${q.id}">Desfazer</button></div>`).join("") +
+        quitacoes.filter((q) => q.de_id === p.id).map((q) => `<div class="quitado">✓ Pago a ${nome(q.para_id)} · ${reais(q.valor)}</div>`).join("");
       return `<details class="card" data-p="${p.id}" ${abertos.has(p.id) ? "open" : ""}><summary class="linha"><b>${esc(p.nome)}</b><span class="status">${status}</span></summary>
         <div class="corpo">${corpo || "<small>Não precisa passar nada.</small>"}<small>Parte no rateio: ${reais(c.porPessoa[p.id].deve)} · Pagou: ${reais(c.porPessoa[p.id].pagou)}</small></div></details>`;
     }).join("") + (pessoas.length ? `<button class="btn" id="zap">Mandar resumo no WhatsApp</button>` : `<p class="vazio">Cadastre a galera primeiro.</p>`);
     app.querySelectorAll("details").forEach((el) => (el.ontoggle = () => (el.open ? abertos.add(el.dataset.p) : abertos.delete(el.dataset.p))));
     app.querySelectorAll("[data-pix]").forEach((b) => (b.onclick = () => tentar(b, async () => { await navigator.clipboard.writeText(b.dataset.pix); avisar("Pix copiado."); })));
+    app.querySelectorAll("[data-quitar]").forEach((b) => (b.onclick = () => {
+      const [de, para, valor] = b.dataset.quitar.split("|");
+      const n = (id) => pessoas.find((x) => x.id === id).nome;
+      if (confirm(`${n(para)}, confirma que recebeu ${reais(+valor)} de ${n(de)}?`)) tentar(b, async () => { await api("quitar", { de, para, valor: +valor }); await carregar(); avisar("Dívida quitada."); });
+    }));
+    app.querySelectorAll("[data-desfazer]").forEach((b) => (b.onclick = () => confirm("Desfazer essa quitação? A dívida volta a aparecer.") && tentar(b, async () => { await api("desfazerQuitacao", { id: b.dataset.desfazer }); await carregar(); })));
     if (pessoas.length)
     $("#zap").onclick = () => {
       const n = (id) => pessoas.find((p) => p.id === id).nome;

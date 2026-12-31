@@ -111,7 +111,8 @@ async function executar(b: any) {
     case "carregar": {
       const pessoas = ok(await db.from("rv_pessoas").select("id,nome,dias,pix").order("criado_em"));
       const despesas = ok(await db.from("rv_despesas").select("*").order("criado_em", { ascending: false }));
-      return { pessoas, despesas, temChave: !!cfg.gemini_key };
+      const quitacoes = ok(await db.from("rv_quitacoes").select("id,de_id,para_id,valor,criado_em").order("criado_em"));
+      return { pessoas, despesas, quitacoes, temChave: !!cfg.gemini_key };
     }
     case "salvarPessoa": {
       const p = { nome: texto(b.nome, 40), dias: Math.round(Number(b.dias)), pix: texto(b.pix, 100) || null };
@@ -154,6 +155,19 @@ async function executar(b: any) {
       const s = await db.storage.from("rv-notas").createSignedUrl(d.foto, 300);
       if (s.error) throw new Erro("Não consegui abrir a foto.");
       return { url: s.data.signedUrl };
+    }
+    case "quitar": {
+      const valor = Math.round(Number(b.valor));
+      if (!(valor > 0 && valor <= 100_000_00) || b.de === b.para) throw new Erro("Valor inválido.");
+      // Evita registrar duas vezes o mesmo pagamento por toque repetido.
+      const desde = new Date(Date.now() - 60000).toISOString();
+      const repetido = ok(await db.from("rv_quitacoes").select("id").eq("de_id", b.de).eq("para_id", b.para).eq("valor", valor).gte("criado_em", desde)) as any[];
+      if (!repetido.length) ok(await db.from("rv_quitacoes").insert({ de_id: b.de, para_id: b.para, valor }));
+      return { ok: true };
+    }
+    case "desfazerQuitacao": {
+      ok(await db.from("rv_quitacoes").delete().eq("id", b.id));
+      return { ok: true };
     }
     case "salvarChave": {
       const chave = texto(b.chave, 200);

@@ -51,3 +51,4 @@ summary::after{content:"⌄";font-size:22px;line-height:1;color:var(--fraco);tra
 details[open] summary::after{rotate:180deg}
 .corpo{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--linha)}
 .corpo .btn{margin:0 0 6px}
+.quitado{font-size:13px;color:#a9d99a}.desfazer{background:none;border:0;color:var(--fraco);text-decoration:underline;font:inherit;padding:8px}
