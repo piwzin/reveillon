@@ -9,3 +9,7 @@ for (let t=0;t<2000;t++){const p=[..."abcdef"].map(id=>({id,dias:1+Math.random()
  for(const x of r.pix){s[x.de]+=x.valor;s[x.para]-=x.valor}
  assert.ok(Object.values(s).every(v=>v===0));}
 console.log("rateio ok");
+const q=[{id:"a",dias:1},{id:"b",dias:1},{id:"c",dias:1}];
+const x=acertar(q,[{pagador_id:"a",itens:[{valor:-100,todos:true,pessoas:[]},{valor:1000,todos:false,pessoas:["a","b"]}]}]);
+assert.deepEqual([x.porPessoa.a.deve,x.porPessoa.b.deve,x.porPessoa.c.deve],[450,450,0]);
+console.log("desconto ok");

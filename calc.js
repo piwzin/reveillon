@@ -11,11 +11,20 @@ export function dividir(valor, participantes) {
 export function acertar(pessoas, despesas) {
   const r = Object.fromEntries(pessoas.map((p) => [p.id, { pagou: 0, deve: 0 }]));
   let total = 0;
-  for (const d of despesas) for (const i of d.itens) {
-    total += i.valor;
-    r[d.pagador_id].pagou += i.valor;
-    const quem = i.todos ? pessoas : pessoas.filter((p) => i.pessoas.includes(p.id));
-    for (const [id, v] of Object.entries(dividir(i.valor, quem))) r[id].deve += v;
+  for (const d of despesas) {
+    const consumo = {};
+    // Descontos vão por último, pra saber quanto cada um consumiu nessa despesa.
+    for (const i of [...d.itens].sort((a, b) => b.valor - a.valor)) {
+      total += i.valor;
+      r[d.pagador_id].pagou += i.valor;
+      let quem = i.todos ? pessoas : pessoas.filter((p) => i.pessoas.includes(p.id));
+      // Desconto marcado como "Todos": só ganha quem consumiu, na proporção do que consumiu.
+      if (i.valor < 0 && i.todos && Object.keys(consumo).length) quem = Object.entries(consumo).map(([id, v]) => ({ id, dias: v }));
+      for (const [id, v] of Object.entries(dividir(i.valor, quem))) {
+        r[id].deve += v;
+        if (i.valor > 0) consumo[id] = (consumo[id] || 0) + v;
+      }
+    }
   }
   const saldos = pessoas.map((p) => ({ id: p.id, s: r[p.id].pagou - r[p.id].deve }));
   const cred = saldos.filter((x) => x.s > 0).sort((a, b) => b.s - a.s);

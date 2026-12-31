@@ -8,6 +8,7 @@ const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const ler = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const gravar = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
 let senha = ler("rv_senha") || "", dados = null, aba = "despesas", timer;
+const abertos = new Set();
 
 function avisar(t) {
   const a = $("#aviso"); (dlg.open ? dlg : document.body).append(a);
@@ -75,15 +76,21 @@ function desenhar() {
     $("#novaP").onclick = () => editarPessoa();
   }
   if (aba === "acerto") {
-    app.innerHTML = `<h2>Quem paga quem</h2>` + (c.pix.map((t) => {
-      const chave = pessoas.find((p) => p.id === t.para)?.pix;
-      return `<div class="card"><div class="linha"><div><b>${nome(t.de)}</b> → <b>${nome(t.para)}</b></div><span class="valor">${reais(t.valor)}</span></div>
-        ${chave ? `<button class="btn sec" data-pix="${esc(chave)}">Copiar Pix de ${nome(t.para)}</button>` : ""}</div>`;
-    }).join("") || `<p class="vazio">Ninguém deve nada por enquanto.</p>`)
-      + `<h2 style="margin-top:22px">Por pessoa</h2>` + pessoas.map((p) => `<div class="card linha"><div><b>${esc(p.nome)}</b><br>
-      <small>pagou ${reais(c.porPessoa[p.id].pagou)}</small></div><div style="text-align:right"><small>parte no rateio</small><br><span class="valor">${reais(c.porPessoa[p.id].deve)}</span></div></div>`).join("")
-      + `<button class="btn" id="zap">Mandar resumo no WhatsApp</button>`;
+    const linha = (id, v) => `<div class="linha det"><b>${nome(id)}</b><span class="valor">${reais(v)}</span></div>`;
+    app.innerHTML = `<h2>Acerto</h2><p class="fraco" style="margin-bottom:12px">Toque no nome pra ver os Pix.</p>` + pessoas.map((p) => {
+      const paga = c.pix.filter((t) => t.de === p.id), recebe = c.pix.filter((t) => t.para === p.id);
+      const soma = (l) => l.reduce((s, t) => s + t.valor, 0);
+      const status = paga.length ? `paga ${reais(soma(paga))}` : recebe.length ? `recebe ${reais(soma(recebe))}` : "tudo certo ✓";
+      const corpo = paga.map((t) => {
+        const chave = pessoas.find((x) => x.id === t.para)?.pix;
+        return `<small>Passar para</small>${linha(t.para, t.valor)}` + (chave ? `<button class="btn sec" data-pix="${esc(chave)}">Copiar Pix de ${nome(t.para)}</button>` : `<small>Sem Pix cadastrado</small>`);
+      }).join("") + (recebe.length ? `<small>Vai receber de</small>${recebe.map((t) => linha(t.de, t.valor)).join("")}` : "");
+      return `<details class="card" data-p="${p.id}" ${abertos.has(p.id) ? "open" : ""}><summary class="linha"><b>${esc(p.nome)}</b><span class="status">${status}</span></summary>
+        <div class="corpo">${corpo || "<small>Não precisa passar nada.</small>"}<small>Parte no rateio: ${reais(c.porPessoa[p.id].deve)} · Pagou: ${reais(c.porPessoa[p.id].pagou)}</small></div></details>`;
+    }).join("") + (pessoas.length ? `<button class="btn" id="zap">Mandar resumo no WhatsApp</button>` : `<p class="vazio">Cadastre a galera primeiro.</p>`);
+    app.querySelectorAll("details").forEach((el) => (el.ontoggle = () => (el.open ? abertos.add(el.dataset.p) : abertos.delete(el.dataset.p))));
     app.querySelectorAll("[data-pix]").forEach((b) => (b.onclick = () => tentar(b, async () => { await navigator.clipboard.writeText(b.dataset.pix); avisar("Pix copiado."); })));
+    if (pessoas.length)
     $("#zap").onclick = () => {
       const n = (id) => pessoas.find((p) => p.id === id).nome;
       const msg = [`*Réveillon — total ${reais(c.total)}*`, "", ...c.pix.map((t) => `${n(t.de)} → ${n(t.para)}: ${reais(t.valor)}`)].join("\n");
