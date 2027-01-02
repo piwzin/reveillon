@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#8d9db3">
 <title>Réveillon · Racha da galera</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header class="hero">
@@ -25,6 +25,10 @@
 <dialog id="dlg"></dialog>
 <div id="aviso" role="status"></div>
 <input type="file" id="foto" accept="image/*" hidden>
-<script type="module" src="app.js?v=7"></script>
+<script>
+  // Se o próprio app não baixar (sinal ruim), não fica em "Carregando…" pra sempre.
+  setTimeout(() => { if (!window.iniciou) document.getElementById("app").innerHTML = '<p class="vazio">Está demorando pra carregar. Confira o sinal.</p><button class="btn" onclick="location.reload()">Tentar de novo</button>'; }, 15000);
+</script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>

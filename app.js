@@ -1,4 +1,4 @@
-import { acertar } from "./calc.js?v=7";
+import { acertar } from "./calc.js?v=8";
 const API = "https://vznessvujwfmgdtdrgqi.supabase.co/functions/v1/rv";
 const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app"), dlg = $("#dlg");
@@ -16,10 +16,13 @@ function avisar(t) {
   clearTimeout(timer); timer = setTimeout(() => (a.style.display = "none"), 4000);
 }
 async function api(acao, extra = {}) {
-  let r;
-  try { r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao, senha, ...extra }) }); }
-  catch { throw new Error("Sem conexão. Confira a internet."); }
-  const j = await r.json().catch(() => ({}));
+  let r, j;
+  // Só as leituras têm limite de tempo: cortar uma gravação no meio poderia duplicar a despesa.
+  const signal = acao === "status" || acao === "carregar" ? AbortSignal.timeout(20000) : undefined;
+  try {
+    r = await fetch(API, { signal, method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao, senha, ...extra }) });
+    j = await r.json().catch((e) => { if (signal?.aborted) throw e; return {}; });
+  } catch { throw Object.assign(new Error("Não consegui conectar. Confira o sinal ou troque entre Wi-Fi e 4G."), { rede: true }); }
   if (!r.ok) { if (r.status === 401 && dados) sair(); throw new Error(j.erro || "Algo deu errado."); }
   return j;
 }
@@ -29,13 +32,14 @@ async function tentar(btn, fn) {
   try { await fn(); } catch (e) { avisar(e.message); } finally { if (btn) btn.disabled = false; }
 }
 async function carregar() { dados = await api("carregar"); desenhar(); }
+function falhou(e) { app.innerHTML = `<p class="vazio">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Tentar de novo</button>`; }
 function sair() { senha = ""; dados = null; gravar("rv_senha", null); dlg.close(); entrar(); }
 
 async function entrar() {
   $("#nav").hidden = $("#mais").hidden = $("#caixaTotal").hidden = true;
   let temSenha;
   try { ({ temSenha } = await api("status")); }
-  catch (e) { app.innerHTML = `<p class="vazio">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Tentar de novo</button>`; return; }
+  catch (e) { return falhou(e); }
   app.innerHTML = `<form class="card"><h2>${temSenha ? "Entrar" : "Crie a senha do grupo"}</h2>
     <small>${temSenha ? "Peça a senha pra quem te mandou o link." : "Ela protege o site. Mande junto com o link só pra galera."}</small>
     <label for="s">Senha do grupo</label><input id="s" type="password" minlength="6" required autocomplete="current-password">
@@ -222,4 +226,5 @@ $("#nav").onclick = (e) => { if (e.target.dataset.aba) { aba = e.target.dataset.
 $("#mais").onclick = novaDespesa;
 // Recarrega ao voltar pro site, pra ver o que os outros lançaram.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && dados && !dlg.open) carregar().catch(() => {}); });
-if (senha) carregar().catch(() => entrar()); else entrar();
+window.iniciou = true;
+if (senha) carregar().catch((e) => (e.rede ? falhou(e) : entrar())); else entrar();
